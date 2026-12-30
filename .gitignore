@@ -1,0 +1,11 @@
+.DS_Store
+macos/build/
+macos/SwitchProxy.app/
+switch/build/
+switch/*.elf
+switch/*.map
+switch/*.nacp
+switch/*.nso
+switch/*.npdm
+switch/*.nsp
+switch/dist/

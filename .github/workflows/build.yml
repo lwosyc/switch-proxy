@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    branches: ["*"]
+    tags: ["*"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-switch:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build sys-switchproxy
+        run: |
+          make -C switch
+          make -C switch dist
+      - name: Upload sys-switchproxy artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sys-switchproxy-sd
+          path: switch/dist/
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build SwitchProxy.app
+        run: make -C macos
+      - name: Upload SwitchProxy.app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwitchProxy-macOS
+          path: macos/build/SwitchProxy.app
