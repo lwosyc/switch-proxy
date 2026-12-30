@@ -31,7 +31,8 @@ void __libnx_initheap(void) {
 }
 
 void __appInit(void) {
-    R_ASSERT(smInitialize());
+    Result rc = smInitialize();
+    if (R_FAILED(rc)) fatalThrow(rc);
 
     if (R_SUCCEEDED(setsysInitialize())) {
         SetSysFirmwareVersion fw;
@@ -278,8 +279,7 @@ int main(int argc, char* argv[]) {
                         if (!managed_active || cur_port != port || strcmp(cur_ip, ip_str) != 0) {
                             if (apply_proxy(true, ip_str, port)) {
                                 managed_active = true;
-                                strncpy(cur_ip, ip_str, sizeof(cur_ip) - 1);
-                                cur_ip[sizeof(cur_ip) - 1] = '\0';
+                                snprintf(cur_ip, sizeof(cur_ip), "%s", ip_str);
                                 cur_port = port;
                             }
                         }
