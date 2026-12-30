@@ -31,7 +31,8 @@ void __libnx_initheap(void) {
 }
 
 void __appInit(void) {
-    R_ASSERT(smInitialize());
+    Result rc = smInitialize();
+    if (R_FAILED(rc)) fatalThrow(rc);
 
     if (R_SUCCEEDED(setsysInitialize())) {
         SetSysFirmwareVersion fw;
