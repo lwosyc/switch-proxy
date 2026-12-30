@@ -13,7 +13,7 @@ TARGET      := sys-switchproxy
 BUILD       := build
 SOURCES     := source
 INCLUDES    := include
-CONFIG_JSON := $(CURDIR)/sys-switchproxy.json
+export CONFIG_JSON := $(TOPDIR)/sys-switchproxy.json
 
 ARCH        := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS      := -g -Wall -Wextra -O2 -ffunction-sections $(ARCH) $(DEFINES)
