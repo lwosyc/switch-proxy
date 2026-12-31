@@ -553,7 +553,14 @@ void handle_signal(int) {
 @property (nonatomic, strong) NSMenuItem* statsLine;
 @property (nonatomic, strong) NSMenuItem* errorLine;
 @property (nonatomic, strong) NSMenuItem* toggleItem;
+@property (nonatomic, strong) NSMenuItem* copyItem;
+@property (nonatomic, strong) NSMenuItem* refreshItem;
 @property (nonatomic, strong) NSMenuItem* autostartItem;
+@property (nonatomic, strong) NSMenuItem* langMenuItem;
+@property (nonatomic, strong) NSMenuItem* langRuItem;
+@property (nonatomic, strong) NSMenuItem* langEnItem;
+@property (nonatomic, strong) NSMenuItem* quitItem;
+@property (nonatomic, assign) BOOL isRu;
 @property (nonatomic, assign) ProxyCore* core;
 @end
 
@@ -563,8 +570,31 @@ void handle_signal(int) {
     self = [super init];
     if (self) {
         _core = core;
+        NSString* saved = [[NSUserDefaults standardUserDefaults] stringForKey:@"language"];
+        if ([saved isEqualToString:@"ru"]) {
+            _isRu = YES;
+        } else if ([saved isEqualToString:@"en"]) {
+            _isRu = NO;
+        } else {
+            NSString* pref = [NSLocale preferredLanguages].firstObject;
+            _isRu = [pref hasPrefix:@"ru"];
+        }
     }
     return self;
+}
+
+- (NSString*)trRu:(NSString*)ru en:(NSString*)en {
+    return self.isRu ? ru : en;
+}
+
+- (void)applyStaticMenuTitles {
+    self.copyItem.title = [self trRu:@"Копировать адрес (IP:порт)" en:@"Copy Address (IP:port)"];
+    self.refreshItem.title = [self trRu:@"Обновить LAN IP" en:@"Refresh LAN IP"];
+    self.autostartItem.title = [self trRu:@"Автозапуск при входе" en:@"Launch at Login"];
+    self.langMenuItem.title = [self trRu:@"Язык / Language" en:@"Language / Язык"];
+    self.langRuItem.state = self.isRu ? NSControlStateValueOn : NSControlStateValueOff;
+    self.langEnItem.state = self.isRu ? NSControlStateValueOff : NSControlStateValueOn;
+    self.quitItem.title = [self trRu:@"Выход" en:@"Quit"];
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
@@ -596,30 +626,40 @@ void handle_signal(int) {
     self.errorLine.enabled = NO;
     self.errorLine.hidden = YES;
 
-    self.toggleItem = [[NSMenuItem alloc] initWithTitle:@"Выключить прокси"
+    self.toggleItem = [[NSMenuItem alloc] initWithTitle:@""
                                                  action:@selector(toggleProxy:)
                                           keyEquivalent:@""];
     self.toggleItem.target = self;
 
-    NSMenuItem* copyItem = [[NSMenuItem alloc] initWithTitle:@"Копировать адрес (IP:порт)"
-                                                      action:@selector(copyAddress:)
-                                               keyEquivalent:@"c"];
-    copyItem.target = self;
+    self.copyItem = [[NSMenuItem alloc] initWithTitle:@""
+                                               action:@selector(copyAddress:)
+                                        keyEquivalent:@"c"];
+    self.copyItem.target = self;
 
-    NSMenuItem* refreshItem = [[NSMenuItem alloc] initWithTitle:@"Обновить LAN IP"
-                                                         action:@selector(refreshIP:)
-                                                  keyEquivalent:@"r"];
-    refreshItem.target = self;
+    self.refreshItem = [[NSMenuItem alloc] initWithTitle:@""
+                                                  action:@selector(refreshIP:)
+                                           keyEquivalent:@"r"];
+    self.refreshItem.target = self;
 
-    self.autostartItem = [[NSMenuItem alloc] initWithTitle:@"Автозапуск при входе"
+    self.autostartItem = [[NSMenuItem alloc] initWithTitle:@""
                                                     action:@selector(toggleAutostart:)
                                              keyEquivalent:@""];
     self.autostartItem.target = self;
 
-    NSMenuItem* quitItem = [[NSMenuItem alloc] initWithTitle:@"Выход"
-                                                      action:@selector(quitApp:)
-                                               keyEquivalent:@"q"];
-    quitItem.target = self;
+    self.langMenuItem = [[NSMenuItem alloc] initWithTitle:@"Язык / Language" action:nil keyEquivalent:@""];
+    NSMenu* langSubmenu = [[NSMenu alloc] initWithTitle:@"Language"];
+    self.langRuItem = [[NSMenuItem alloc] initWithTitle:@"Русский" action:@selector(selectRussian:) keyEquivalent:@""];
+    self.langRuItem.target = self;
+    self.langEnItem = [[NSMenuItem alloc] initWithTitle:@"English" action:@selector(selectEnglish:) keyEquivalent:@""];
+    self.langEnItem.target = self;
+    [langSubmenu addItem:self.langRuItem];
+    [langSubmenu addItem:self.langEnItem];
+    self.langMenuItem.submenu = langSubmenu;
+
+    self.quitItem = [[NSMenuItem alloc] initWithTitle:@""
+                                               action:@selector(quitApp:)
+                                        keyEquivalent:@"q"];
+    self.quitItem.target = self;
 
     [self.menu addItem:self.statusLine];
     [self.menu addItem:self.switchLine];
@@ -627,12 +667,14 @@ void handle_signal(int) {
     [self.menu addItem:self.errorLine];
     [self.menu addItem:[NSMenuItem separatorItem]];
     [self.menu addItem:self.toggleItem];
-    [self.menu addItem:copyItem];
-    [self.menu addItem:refreshItem];
+    [self.menu addItem:self.copyItem];
+    [self.menu addItem:self.refreshItem];
     [self.menu addItem:self.autostartItem];
+    [self.menu addItem:self.langMenuItem];
     [self.menu addItem:[NSMenuItem separatorItem]];
-    [self.menu addItem:quitItem];
+    [self.menu addItem:self.quitItem];
 
+    [self applyStaticMenuTitles];
     self.statusItem.menu = self.menu;
     [self refreshStatusIndicator];
 }
@@ -650,31 +692,37 @@ void handle_signal(int) {
 
 - (void)menuWillOpen:(NSMenu*)menu {
     (void)menu;
+    [self applyStaticMenuTitles];
     ProxyCore::Snapshot s = self.core->snapshot();
 
     if (s.running) {
-        self.statusLine.title = [NSString stringWithFormat:@"Прокси: ВКЛ  (%s:%u)",
+        self.statusLine.title = [NSString stringWithFormat:@"%@  (%s:%u)",
+                                 [self trRu:@"Прокси: ВКЛ" en:@"Proxy: ON"],
                                  s.lan_ip.c_str(), s.listen_port];
-        self.toggleItem.title = @"Выключить прокси";
+        self.toggleItem.title = [self trRu:@"Выключить прокси" en:@"Disable Proxy"];
     } else {
-        self.statusLine.title = @"Прокси: ВЫКЛ";
-        self.toggleItem.title = @"Включить прокси";
+        self.statusLine.title = [self trRu:@"Прокси: ВЫКЛ" en:@"Proxy: OFF"];
+        self.toggleItem.title = [self trRu:@"Включить прокси" en:@"Enable Proxy"];
     }
 
     if (s.running && s.switch_connected) {
-        self.switchLine.title = [NSString stringWithFormat:@"Switch: подключён (%s)", s.switch_ip.c_str()];
+        self.switchLine.title = [NSString stringWithFormat:@"%@ (%s)",
+                                 [self trRu:@"Switch: подключён" en:@"Switch: connected"],
+                                 s.switch_ip.c_str()];
     } else if (s.running) {
-        self.switchLine.title = @"Switch: ожидание маячка...";
+        self.switchLine.title = [self trRu:@"Switch: ожидание маячка..." en:@"Switch: waiting for beacon..."];
     } else {
-        self.switchLine.title = @"Switch: неактивен";
+        self.switchLine.title = [self trRu:@"Switch: неактивен" en:@"Switch: inactive"];
     }
 
     double mb = static_cast<double>(s.bytes_forwarded) / (1024.0 * 1024.0);
-    self.statsLine.title = [NSString stringWithFormat:@"Соединений: %zu  |  Трафик: %.2f МБ",
+    self.statsLine.title = [NSString stringWithFormat:[self trRu:@"Соединений: %zu  |  Трафик: %.2f МБ"
+                                                              en:@"Connections: %zu  |  Traffic: %.2f MB"],
                             s.active_conns, mb];
 
     if (!s.last_error.empty()) {
-        self.errorLine.title = [NSString stringWithFormat:@"Ошибка: %s", s.last_error.c_str()];
+        self.errorLine.title = [NSString stringWithFormat:@"%@: %s",
+                                [self trRu:@"Ошибка" en:@"Error"], s.last_error.c_str()];
         self.errorLine.hidden = NO;
     } else {
         self.errorLine.hidden = YES;
@@ -682,6 +730,20 @@ void handle_signal(int) {
 
     self.autostartItem.state = is_autostart_enabled() ? NSControlStateValueOn : NSControlStateValueOff;
     [self refreshStatusIndicator];
+}
+
+- (void)selectRussian:(id)sender {
+    (void)sender;
+    self.isRu = YES;
+    [[NSUserDefaults standardUserDefaults] setObject:@"ru" forKey:@"language"];
+    [self applyStaticMenuTitles];
+}
+
+- (void)selectEnglish:(id)sender {
+    (void)sender;
+    self.isRu = NO;
+    [[NSUserDefaults standardUserDefaults] setObject:@"en" forKey:@"language"];
+    [self applyStaticMenuTitles];
 }
 
 - (void)toggleProxy:(id)sender {
