@@ -553,7 +553,7 @@ void handle_signal(int) {
 @property (nonatomic, strong) NSMenuItem* statsLine;
 @property (nonatomic, strong) NSMenuItem* errorLine;
 @property (nonatomic, strong) NSMenuItem* toggleItem;
-@property (nonatomic, strong) NSMenuItem* copyItem;
+@property (nonatomic, strong) NSMenuItem* addressCopyItem;
 @property (nonatomic, strong) NSMenuItem* refreshItem;
 @property (nonatomic, strong) NSMenuItem* autostartItem;
 @property (nonatomic, strong) NSMenuItem* langMenuItem;
@@ -588,7 +588,7 @@ void handle_signal(int) {
 }
 
 - (void)applyStaticMenuTitles {
-    self.copyItem.title = [self trRu:@"Копировать адрес (IP:порт)" en:@"Copy Address (IP:port)"];
+    self.addressCopyItem.title = [self trRu:@"Копировать адрес (IP:порт)" en:@"Copy Address (IP:port)"];
     self.refreshItem.title = [self trRu:@"Обновить LAN IP" en:@"Refresh LAN IP"];
     self.autostartItem.title = [self trRu:@"Автозапуск при входе" en:@"Launch at Login"];
     self.langMenuItem.title = [self trRu:@"Язык / Language" en:@"Language / Язык"];
@@ -631,10 +631,10 @@ void handle_signal(int) {
                                           keyEquivalent:@""];
     self.toggleItem.target = self;
 
-    self.copyItem = [[NSMenuItem alloc] initWithTitle:@""
+    self.addressCopyItem = [[NSMenuItem alloc] initWithTitle:@""
                                                action:@selector(copyAddress:)
                                         keyEquivalent:@"c"];
-    self.copyItem.target = self;
+    self.addressCopyItem.target = self;
 
     self.refreshItem = [[NSMenuItem alloc] initWithTitle:@""
                                                   action:@selector(refreshIP:)
@@ -667,7 +667,7 @@ void handle_signal(int) {
     [self.menu addItem:self.errorLine];
     [self.menu addItem:[NSMenuItem separatorItem]];
     [self.menu addItem:self.toggleItem];
-    [self.menu addItem:self.copyItem];
+    [self.menu addItem:self.addressCopyItem];
     [self.menu addItem:self.refreshItem];
     [self.menu addItem:self.autostartItem];
     [self.menu addItem:self.langMenuItem];
